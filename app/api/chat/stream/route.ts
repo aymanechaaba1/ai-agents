@@ -83,8 +83,11 @@ export async function POST(req: Request) {
             if (event.event === "on_chat_model_stream") {
               const token = event.data.chunk;
               if (token) {
-                // Access the text property from the AIMessageChunk
-                const text = token.content.at(0)?.["text"];
+                // Gemini emits string content chunks; Anthropic emitted content block arrays
+                const text =
+                  typeof token.content === "string"
+                    ? token.content
+                    : token.content.at(0)?.["text"];
                 if (text) {
                   await sendSSEMessage(writer, {
                     type: StreamMessageType.Token,

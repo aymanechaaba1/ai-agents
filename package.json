@@ -14,6 +14,7 @@
     "@langchain/anthropic": "^0.3.11",
     "@langchain/community": "^0.3.22",
     "@langchain/core": "^0.3.27",
+    "@langchain/google-genai": "^0.1.12",
     "@langchain/langgraph": "^0.2.39",
     "@langchain/openai": "^0.3.16",
     "@radix-ui/react-avatar": "^1.1.2",
