@@ -31,18 +31,26 @@ const trimmer = trimMessages({
   startOn: "human",
 });
 
-// Connect to wxflows
-const toolClient = new wxflows({
-  endpoint: process.env.WXFLOWS_ENDPOINT || "",
-  apikey: process.env.WXFLOWS_APIKEY,
-});
-
-// Retrieve the tools
-const tools = await toolClient.lcTools;
-const toolNode = new ToolNode(tools);
+// Lazily load wxflows tools inside the request; top-level await at import
+// time breaks the route bundle on Vercel. Fall back to no tools on failure.
+let cachedTools: any[] | null = null;
+async function getTools(): Promise<any[]> {
+  if (cachedTools) return cachedTools;
+  try {
+    const toolClient = new wxflows({
+      endpoint: process.env.WXFLOWS_ENDPOINT || "",
+      apikey: process.env.WXFLOWS_APIKEY,
+    });
+    cachedTools = (await toolClient.lcTools) || [];
+  } catch (e) {
+    console.error("wxflows tools unavailable, continuing without tools", e);
+    cachedTools = [];
+  }
+  return cachedTools;
+}
 
 // Connect to the LLM provider with better tool instructions
-const initialiseModel = () => {
+const initialiseModel = (tools: any[]) => {
   const model = new ChatAnthropic({
     modelName: "claude-sonnet-5-5",
     anthropicApiKey: process.env.ANTHROPIC_API_KEY,
@@ -103,8 +111,9 @@ function shouldContinue(state: typeof MessagesAnnotation.State) {
 }
 
 // Define a new graph
-const createWorkflow = () => {
-  const model = initialiseModel();
+const createWorkflow = (tools: any[]) => {
+  const model = initialiseModel(tools);
+  const toolNode = new ToolNode(tools);
 
   return new StateGraph(MessagesAnnotation)
     .addNode("agent", async (state) => {
@@ -179,7 +188,7 @@ export async function submitQuestion(messages: BaseMessage[], chatId: string) {
   // console.log("🔒🔒🔒 Messages:", cachedMessages);
 
   // Create workflow with chatId and onToken callback
-  const workflow = createWorkflow();
+  const workflow = createWorkflow(await getTools());
 
   // Create a checkpoint to save the state of the conversation
   const checkpointer = new MemorySaver();
