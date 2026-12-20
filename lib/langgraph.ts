@@ -54,7 +54,6 @@ const initialiseModel = (tools: any[]) => {
   const model = new ChatAnthropic({
     modelName: "claude-sonnet-5-5",
     anthropicApiKey: process.env.ANTHROPIC_API_KEY,
-    temperature: 0.7,
     maxTokens: 4096,
     streaming: true,
     clientOptions: {
